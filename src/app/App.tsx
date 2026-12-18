@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useScroll, useTransform } from "motion/react";
-import { ArrowUpRight, Mail, Phone, MapPin, ChevronRight, X, Minus, Send, ArrowLeft, Music, Trophy, Clapperboard, Users, Bot, Play, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Mail, Phone, MapPin, ChevronRight, X, Minus, Send, ArrowLeft, Music, Trophy, Clapperboard, Users, Bot, Play, MessageCircle, GraduationCap, BriefcaseBusiness, Boxes, Compass } from "lucide-react";
+import { applySiteLanguage, type SiteLanguage } from "@/i18n";
 // 方法论知识库（4 份 md 原文，按需检索注入对话）
 import coreMd from "@/knowledge/core.md?raw";
 import devMd from "@/knowledge/dev.md?raw";
 import aiMd from "@/knowledge/ai.md?raw";
 import strategyMd from "@/knowledge/strategy.md?raw";
+import enterpriseAiMd from "@/knowledge/enterprise-ai.md?raw";
 import protoReadme from "@/knowledge/proto-readme.md?raw";
 import bytedanceLogo from "@/imports/bytedance.png";
 import tencentLogo from "@/imports/__.png";
@@ -15,13 +17,14 @@ import csuLogo from "@/imports/____.png";
 import szCityImg from "@/imports/__-1.png";
 import fsCityImg from "@/imports/__-3.png";
 import hzCityImg from "@/imports/__-2.png";
-import bgDance from "@/imports/_______.png";
-import bgMelon from "@/imports/________.png";
-import bgDog from "@/imports/_________.png";
-import bgZen from "@/imports/___________.png";
-import bgMountain from "@/imports/_______-1.png";
-import bgTarot from "@/imports/________-1.png";
-import bgPink from "@/imports/bgPink.png";
+import bgDance from "@/imports/bgDance-original.jpg";
+import bgMelon from "@/imports/bgMelon-original.jpg";
+import bgDog from "@/imports/bgDog-original.jpg";
+import bgZen from "@/imports/bgZen-original.jpg";
+// The archived asset folder contains one shared background for these sections.
+import bgMountain from "@/imports/bgTarot-original.jpg";
+import bgTarot from "@/imports/bgTarot-original.jpg";
+import bgPink from "@/imports/bgPink-original.jpg";
 import bgGreen from "@/imports/bgGreen.png";
 import diaryCover from "@/imports/diaryCover.png";
 import protoCover from "@/imports/protoCover.png";
@@ -49,6 +52,7 @@ import sanqian from "@/imports/sanqian.png";
 import pinganRobot from "@/imports/pinganRobot.png";
 import mideaLogo from "@/imports/mideaLogo.svg";
 import antExp from "@/imports/antExp.png";
+import antMessageMechanism from "@/imports/ant-message-mechanism.png";
 import mideaExp from "@/imports/mideaExp.png";
 import clubAigc from "@/imports/clubAigc.png";
 import clubDirector from "@/imports/clubDirector.jpg";
@@ -62,12 +66,25 @@ import nineGridTemplate from "@/imports/nineGridTemplate.jpg";
 import nineGridMine from "@/imports/nineGridMine.jpg";
 import cardCover from "@/imports/cardCover.png";
 import cardWide from "@/imports/cardWide.png";
+import huaqiPoster from "@/imports/huaqiPoster.png";
+import huaqiLedger from "@/imports/huaqiLedger.png";
+import huaqiCalendar from "@/imports/huaqiCalendar.png";
+import huaqiFuture from "@/imports/huaqiFuture.png";
+import huaqiAI from "@/imports/huaqiAI.png";
+import huaqiSplit from "@/imports/huaqiSplit.png";
 
 // ─── Image assets ─────────────────────────────────────────────────────────────
 const IMGS = {
   portrait,
   dash3: "https://images.unsplash.com/photo-1686061592689-312bbfb5c055?w=900&h=560&fit=crop&auto=format",
 };
+
+// 个人延伸仍在整理：仅本机协作预览展示，正式域名始终隐藏。
+// 本机加 ?public=1 可模拟面试官看到的公开版本。
+const IS_LOCAL_PREVIEW = typeof window !== "undefined"
+  && ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const SHOW_EXTENSION_PREVIEW = IS_LOCAL_PREVIEW
+  && new URLSearchParams(window.location.search).get("public") !== "1";
 
 // ─── Grain ────────────────────────────────────────────────────────────────────
 function Grain() {
@@ -116,7 +133,24 @@ function BgLayer({ src, opacity = 0.60, grainId, caption, filterCss, overlay = 0
 }
 
 // ─── Nav ──────────────────────────────────────────────────────────────────────
-function Nav() {
+function LanguageToggle({ lang, onChange }: { lang: SiteLanguage; onChange: (lang: SiteLanguage) => void }) {
+  return (
+    <div className="flex items-center rounded-full border border-black/15 bg-white/80 p-0.5 shadow-sm" aria-label="Language selector">
+      {(["zh", "en"] as SiteLanguage[]).map(option => (
+        <button
+          key={option}
+          onClick={() => onChange(option)}
+          aria-pressed={lang === option}
+          className={`min-w-9 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] transition-all ${lang === option ? "bg-[#1A1A1A] text-white" : "text-[#666] hover:text-[#1A1A1A]"}`}
+        >
+          {option === "zh" ? "中" : "EN"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Nav({ lang, onLanguageChange, showExtension }: { lang: SiteLanguage; onLanguageChange: (lang: SiteLanguage) => void; showExtension: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 48);
@@ -137,15 +171,25 @@ function Nav() {
           罗静
         </button>
         <div className="hidden md:flex items-center gap-7">
-          {[["education","教育"],["map","地图"],["experience","经历"],["work","项目"],["hobby","爱好"],["contact","联系"],["egg","彩蛋"]].map(([id, label]) => (
+          {[
+            ["overview", "目录"],
+            ["education", "教育"],
+            ["experience", "经历"],
+            ["work", "项目"],
+            ...(showExtension ? [["extension", "延伸"]] : []),
+            ["contact", "联系"],
+          ].map(([id, label]) => (
             <button key={id} onClick={() => go(id)} className="font-mono text-[12px] tracking-[0.12em] uppercase text-[#444444] hover:text-[#1A1A1A] transition-colors duration-300">
               {label}
             </button>
           ))}
         </div>
-        <button onClick={() => go("contact")} className="text-[11px] font-medium tracking-wide text-white bg-[#2F9E6E] border border-[#2F9E6E] rounded-full px-4 py-1.5 hover:bg-[#34D98C] hover:border-[#34D98C] transition-all duration-300">
-          联系我
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageToggle lang={lang} onChange={onLanguageChange} />
+          <button onClick={() => go("contact")} className="hidden sm:block text-[11px] font-medium tracking-wide text-white bg-[#2F9E6E] border border-[#2F9E6E] rounded-full px-4 py-1.5 hover:bg-[#34D98C] hover:border-[#34D98C] transition-all duration-300">
+            联系我
+          </button>
+        </div>
       </div>
     </motion.nav>
   );
@@ -216,8 +260,8 @@ function Hero({ onCopilotClick }: { onCopilotClick: () => void }) {
             className="font-['Playfair_Display'] font-bold text-[#1A1A1A] leading-[1.08] mb-8"
             style={{ fontSize: "clamp(1.5rem, 3.2vw, 2.6rem)" }}
           >
-            所有新的概念和范式<br />
-            <span className="text-[#555555]">都是让 AI 有用，工具好用的方式</span>
+            很高兴认识你。<br />
+            <span className="text-[#555555]">我正在努力成为一名职业的 AI 产品经理</span>
           </motion.h1>
 
           <motion.div
@@ -226,9 +270,9 @@ function Hero({ onCopilotClick }: { onCopilotClick: () => void }) {
             className="space-y-3.5 text-[#444444] text-[15px] leading-[1.85] mb-10 max-w-[530px]"
             style={{ fontFamily: "DM Sans, sans-serif" }}
           >
-            <p>我希望能做出大众真正愿意用的 AI 产品。过去两年，我先后在蚂蚁支付宝、字节飞书、腾讯 IEG、平安科技参与知识问答、AIGC 生成、内容总结等各类 AI 产品，从 toB 到 toC、从交互到评测，一直在实践中体会 AI 能力如何在真实业务链路中创造价值。</p>
-            <p>做产品之外，我也在搭建自己的工具链：工作日志平台、评测集构建 Skill 等，这些 Vibe Coding 项目都源于真实的工作需求和好奇心。</p>
-            <p>最后~我是罗静，可以叫我老罗，清华大学电子信息专硕在读，可提前实习，意向城市包括上海、深圳等。</p>
+            <p>我关注用户真实的体验和那些很细微、却会影响使用感受的地方；也愿意追着新技术跑，但更想弄明白它到底能替谁解决什么问题。</p>
+            <p>过去两年，我在蚂蚁、飞书、腾讯和平安做过 AI 问答、内容生成、评测与交互。工作之外，我也会把自己的困惑做成 Demo，在一次次动手里学习怎样把技术、用户需求和产品表达真正连起来。</p>
+            <p>我是罗静，也可以叫我老罗。这里记录了我的学习、实习、个人项目，以及仍在继续探索的方向。谢谢你愿意花一点时间认识我。</p>
           </motion.div>
 
           {/* Education row */}
@@ -314,6 +358,111 @@ function SLabel({ n, label }: { n: string; label: string }) {
   );
 }
 
+// ─── Overview / quick navigation ──────────────────────────────────────────────
+function Overview({ onExperienceClick, onProjectClick, onAigcOpen, showExtension }: { onExperienceClick: (index: number) => void; onProjectClick: (projectId: string) => void; onAigcOpen: () => void; showExtension: boolean }) {
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const columns = [
+    {
+      eyebrow: "学习", title: "学历背景", icon: GraduationCap,
+      items: [
+        { title: "清华大学", detail: "电子信息专业硕士 · 保研", action: () => go("education") },
+        { title: "中南大学", detail: "信息管理与信息系统 · 专业第一", action: () => go("education") },
+      ],
+    },
+    {
+      eyebrow: "实践", title: "实习经历", icon: BriefcaseBusiness,
+      items: [
+        { title: "蚂蚁集团", detail: "支付宝消息速览 · 内部问答机器人", action: () => onExperienceClick(0) },
+        { title: "字节跳动 · 飞书", detail: "企业知识问答 · 交互与评测", action: () => onExperienceClick(1) },
+        { title: "腾讯 IEG", detail: "游戏 AI 玩法 · 内部平台调研", action: () => onExperienceClick(2) },
+        { title: "平安科技", detail: "车险续保 · 座席销辅机器人", action: () => onExperienceClick(3) },
+        { title: "美的集团", detail: "销售数据 · 竞品分析", action: () => onExperienceClick(4) },
+      ],
+    },
+    {
+      eyebrow: "创造", title: "个人项目", icon: Boxes,
+      items: [
+        { title: "花期", detail: "AI 消费决策工具", action: () => onProjectClick("huaqi") },
+        { title: "高效工作助手", detail: "工作记录与 OKR 追踪", action: () => onProjectClick("diary") },
+        { title: "原型转交互 Demo", detail: "原型还原 Skill", action: () => onProjectClick("proto") },
+        { title: "评测集构建工具", detail: "AI 评测 Skill", action: () => onProjectClick("eval") },
+        { title: "AI 产品宣传卡片", detail: "内容设计 Skill", action: () => onProjectClick("card") },
+      ],
+    },
+    ...(showExtension ? [{
+      eyebrow: "探索", title: "个人延伸", icon: Compass,
+      items: [
+        { title: "AIGC 自学记录", detail: "从单张生成到完整成片", action: onAigcOpen },
+        { title: "Personal Agent", detail: "产品调研报告", action: () => go("extension-agent") },
+        { title: "AI × UI", detail: "设计工具概念方案", action: () => go("extension-ui") },
+        { title: "播客制作", detail: "选题、访谈与后期经验", action: () => go("extension-podcast") },
+      ],
+    }] : []),
+  ];
+  const itemCount = columns.reduce((total, column) => total + column.items.length, 0);
+  return (
+    <Reveal id="overview" className="py-10 md:py-12 px-4 md:px-6 bg-[#F3F5F0] relative overflow-hidden scroll-mt-16">
+      <div className="max-w-7xl mx-auto w-full relative z-10">
+        <div className="mb-6">
+          <div className="flex items-center gap-4 font-mono text-xs tracking-[0.2em] text-[#365448]">
+            <span className="shrink-0">INDEX / 01—{String(columns.length).padStart(2, "0")}</span>
+            <span className="h-px flex-1 bg-[#CBD8CF]" />
+            <span className="shrink-0">{itemCount} ITEMS</span>
+          </div>
+          <h2 className="mt-3 font-['Playfair_Display'] font-bold text-[#173529] leading-[1.15]" style={{ fontSize: "clamp(1.75rem, 2.5vw, 2.3rem)" }}>
+            如果时间有限，可以从这里开始。
+          </h2>
+        </div>
+        <div className={`grid gap-4 lg:gap-5 ${showExtension ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
+          {columns.map((column, i) => (
+            <motion.section key={column.title}
+              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ delay: i * 0.08, duration: 0.6 }}
+              whileHover={{ y: -6 }}
+              className="group/card relative min-w-0 h-full overflow-hidden rounded-[24px] border border-[#D6E0D8] bg-white px-5 py-5 md:px-6 md:py-6 text-left shadow-[0_10px_30px_rgba(40,72,56,0.045)] transition-[border-color,box-shadow,background-color] duration-300 hover:border-[#6E9D82] hover:bg-[#FCFEFB] hover:shadow-[0_18px_42px_rgba(33,73,52,0.12)] focus-within:border-[#6E9D82]">
+              {i === 0 && (
+                <svg aria-hidden="true" viewBox="0 0 360 230" className="pointer-events-none absolute -bottom-8 -right-10 h-[230px] w-[360px] text-[#75A48A] opacity-[0.24] transition-all duration-500 group-hover/card:-translate-y-1 group-hover/card:text-[#4F8C6B] group-hover/card:opacity-[0.34]">
+                  <g fill="none" stroke="currentColor" strokeWidth="1.4" transform="rotate(-11 210 170)">
+                    <ellipse cx="210" cy="180" rx="174" ry="92" />
+                    <ellipse cx="210" cy="180" rx="148" ry="78" />
+                    <ellipse cx="210" cy="180" rx="122" ry="64" />
+                    <ellipse cx="210" cy="180" rx="96" ry="50" />
+                    <ellipse cx="210" cy="180" rx="70" ry="36" />
+                    <ellipse cx="210" cy="180" rx="44" ry="22" />
+                  </g>
+                  <circle cx="82" cy="139" r="4.5" fill="currentColor" />
+                  <path d="M278 56h24M290 44v24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+              )}
+              <div className="relative z-10 flex items-start justify-between gap-4 mb-7">
+                <div className="flex h-12 w-12 items-center justify-center rounded-[15px] bg-[#EAF3E8] text-[#234D3C] transition-colors duration-300 group-hover/card:bg-[#DDF0D8] group-hover/card:text-[#176A48]">
+                  <column.icon size={22} strokeWidth={1.8} aria-hidden="true" />
+                </div>
+                <span className="font-mono text-sm tracking-[0.18em] text-[#49685A] pt-2">{String(i + 1).padStart(2, "0")} /</span>
+              </div>
+              <div className="relative z-10 flex items-center justify-between gap-4 pb-4 border-b border-[#D8E3DA] transition-colors duration-300 group-hover/card:border-[#AEC7B6]">
+                <h3 className="text-[#173529] text-[1.7rem] leading-none font-bold">{column.title}</h3>
+                <span className="shrink-0 rounded-full bg-[#F0F5ED] px-3 py-1.5 text-sm text-[#385A4B] transition-colors duration-300 group-hover/card:bg-[#E3F0DF]">{column.eyebrow}</span>
+              </div>
+              <div className="relative z-10 pt-1">
+                {column.items.map(item => (
+                  <button key={item.title} onClick={item.action} title={`${item.title} · ${item.detail}`} className="group/item flex w-full min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-left py-3.5 border-t border-[#E5ECE6] first:border-t-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F9E6E]">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#78A78B] transition-all duration-300 group-hover/item:scale-150 group-hover/item:bg-[#1E8A5D]" />
+                    <span className="min-w-0 overflow-hidden text-ellipsis text-[14px] leading-6">
+                      <span className="font-semibold text-[#243A30] transition-colors duration-200 group-hover/item:text-[#14724B]">{item.title}</span>
+                      <span className="text-[#65736B]"> · {item.detail}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </motion.section>
+          ))}
+        </div>
+      </div>
+    </Reveal>
+  );
+}
+
 // ─── Education ────────────────────────────────────────────────────────────────
 const eduCards = [
   {
@@ -342,6 +491,7 @@ function Education() {
   return (
     <Reveal id="education" className="py-24 md:py-32 px-6 bg-[#FAFAF8] relative overflow-hidden">
       <BgLayer
+        src={bgMountain} grainId="grain-edu" caption="学习，是把好奇心变成方法"
         opacity={0.68} overlay={0.40}
         filterCss="brightness(0.85) saturate(0.80) contrast(1.06)"
       />
@@ -405,8 +555,9 @@ const exps = [
       { label: "项目二 · 消息平台智能问答机器人（to B）", text: "消息平台上下游业务复杂，知识分散在代码、文档等各处，咨询效率低、重复性问题多；从零搭建问答机器人，实现对内提效与对外「接客」；采用图检索增强 GraphRAG，设计三层知识结构（L1 业务语义层 → L2 代码层 + mapping 映射 → L3 操作 SOP），接入代码、语雀知识库、数据表等四类知识；最新效果：Know 类基础咨询完成度 90%，Do 类执行咨询完成度 73%，已接入消息运营平台供产运研使用。" },
     ],
     tags: ["消息速览", "Prompt 工程", "评测体系", "知识图谱"],
-    img: antExp,
-    imgAlt: "蚂蚁集团 · 产品截图因安全原因暂不贴出",
+    img: antMessageMechanism,
+    imgFit: "contain",
+    imgAlt: "支付宝消息速览优化 · 机制沉淀总结",
   },
   {
     period: "2025.11 — 2026.04",
@@ -463,6 +614,73 @@ const exps = [
     img: mideaLogo,
     imgFit: "contain",
     imgAlt: "美的集团 Logo",
+  },
+];
+
+const experienceNotes = [
+  {
+    why: [
+      ["端内业务目标", "优先服务 PVCTR > 5% 的高效模板，提升有效触达，让真正重要的消息被看见。"],
+      ["用户侧问题", "支付宝消息日发送量由 X 亿增长至 X + 10 亿（脱敏），人均消息条数持续上涨，重复、相似和营销浓度过高的信息带来了明显过载。"],
+      ["治理方向", "去除重复内容、降低营销浓度、提高有价值消息占比，并提前发现潜在投诉信号。"],
+    ],
+    result: "消息速览主页面改版已上线；独立交付 7 个可上线 Prompt，并沉淀评测手册与 Skill。内部问答机器人 Know 类完成度 90%、Do 类完成度 73%，已进入真实产运研场景。",
+    reflections: [
+      ["重要的不只是好答案，而是好问题", "AI 让生成答案变得容易，真正稀缺的是值得解决的问题。先识别高价值消息、真实咨询与关键场景，模型能力才有明确落点。"],
+      ["评测不是验收，而是共同判断", "把“感觉不错”拆成指标、样本和失败类型，不只是为了给模型打分，更是让产品、算法和研发对什么叫做好建立共识。"],
+      ["平视规则，也要建立新秩序", "消息治理和企业问答都不是机械执行旧规则。规则阻碍目标时需要被审视，但打破之后必须用新的分层、评测与反馈机制接住。"],
+    ],
+  },
+  {
+    why: [
+      ["答案可信", "企业知识问答不只要能够回答，还要让答案来源清晰、结果可信。"],
+      ["入口自然", "让用户在真实工作流中自然地找到并使用 AI，而不是额外学习一套复杂操作。"],
+      ["持续修正", "把交互反馈、评测结果与线上数据放进同一个迭代闭环，持续发现并修复失败案例。"],
+    ],
+    result: "独立推进 3 项交互需求完成 GA；双选答案点击率 40%+，@文档/群组功能 DAU 达大盘 2.15%。基于 20 万条 Query 建立洞察方法，使季度分析效率提升 70%。",
+    reflections: [
+      ["同理心是地基，判断力是天花板", "发现用户需求只是第一步。真实业务里还要权衡优先级、成本与团队目标，判断什么值得现在做、做到什么程度。"],
+      ["从 Work Hard 到 Work Smart", "完整参与每件事不等于成长。建立 Query 分类与线上埋点后，我开始把精力放在最影响业务结果、又能沉淀长期方法的主线上。"],
+      ["既能 Zoom-in，也能 Zoom-out", "做交互时钻进文案、入口和反馈细节；做策略时跳出来看概率、分布与系统性失败。成熟的产品判断需要在两个尺度间切换。"],
+    ],
+  },
+  {
+    why: [
+      ["内容体验", "游戏里的 AI 内容需要有趣、像人，并且符合具体角色与游戏世界观。"],
+      ["安全稳定", "生成内容必须满足合规要求，在开放表达与安全边界之间取得平衡。"],
+      ["规模化方法", "创意空间越大，越需要清晰的人设、数据链路与评价标准，保证效果能够稳定复现。"],
+    ],
+    result: "AI 评论经四期迭代达到 95%+ 满意度，NBA 评论分类准确率达到 95%；同时完成 AIGC 角色玩法方案与内部智能体、美术平台调研。",
+    reflections: [
+      ["擅长让我做好，陌生让我迭代", "从熟悉的产品分析进入游戏玩法、AIGC 与内容策略，不确定迫使我快速补齐语境、建立方法，也让我更能接受边做边学。"],
+      ["创意越开放，越需要清晰边界", "人设、语气、安全与世界观不是限制创意，而是让生成内容能够稳定进入真实产品的基础规则。"],
+      ["用反馈校准审美，而不是证明自己", "拟人感与趣味性很主观。把它们拆成可观察维度，再用用户满意度与失败案例持续校准，才能避免只凭个人感觉迭代。"],
+    ],
+  },
+  {
+    why: [
+      ["业务复杂", "保险销售链路长、规则多，用户表达与产品知识之间存在较高的理解成本。"],
+      ["一线可用", "AI 不仅要理解用户意图，还要在正确节点给座席提供容易理解、能够直接采用的建议。"],
+      ["价值判断", "产品价值最终要落到一线是否愿意使用，以及策略采纳率和协销结果是否真正改善。"],
+    ],
+    result: "完成 20 余次数据标注与 Badcase 闭环；产品覆盖 6000+ 座席试用，策略采纳率 70%，非车协销率较对照组提升 20%，最终面向 2 万座席开放。",
+    reflections: [
+      ["同理心要落到真实工作流", "理解座席不是想象他们需要什么，而是观察建议出现的时机、理解成本与采纳阻力，再决定 AI 应该怎样介入。"],
+      ["沟通不是解释清楚，而是建立共识", "保险业务、算法、工程与一线座席关注点不同。推进需求的关键，是先理解各方需要什么，再用共同目标连接方案与行动。"],
+      ["规则应当服务目标", "标注规范和销售节点不是不可挑战的权威。能帮助模型理解业务的是好规则，造成误判的边界则需要用 Badcase 重新审视。"],
+    ],
+  },
+  {
+    why: [
+      ["职业起点", "这是我从数据分析走向 AI 产品的起点。"],
+      ["学习目标", "先学会从业务数字中识别真实问题，让分析服务于业务判断，而不是只停留在制作报表。"],
+    ],
+    result: "持续支持销售周报、月报与“以旧换新”竞品分析，建立了 SQL、Python 数据处理与商业分析的基础能力。",
+    reflections: [
+      ["从完成报表到回答问题", "一张完整的报表不等于有效分析。真正的结果，是帮助团队更清楚地判断销量变化、竞品动作与下一步策略。"],
+      ["忙碌不是成长，有效结果才是", "重复整理数据很容易带来充实感，但只有理清业务主线、提高复用效率并产出可行动结论，工作才真正形成积累。"],
+      ["判断力来自长期观察", "持续对照产品、价格、渠道与用户选择，让我逐渐从执行既定口径，走向提出自己的解释和判断。"],
+    ],
   },
 ];
 
@@ -663,7 +881,7 @@ function InternshipMap() {
 }
 
 // ─── Experience ─────────────────────────────────────────────────────────────
-function Experience() {
+function Experience({ onExperienceClick }: { onExperienceClick: (index: number) => void }) {
   return (
     <Reveal id="experience" className="py-24 md:py-32 px-6 bg-[#FAFAF8] relative overflow-hidden">
       <BgLayer
@@ -686,52 +904,145 @@ function Experience() {
           </p>
         </div>
 
-        <div className="space-y-0">
+        <div className="space-y-4">
           {exps.map((exp, i) => (
-            <motion.div key={i}
+            <motion.button key={i}
+              onClick={() => onExperienceClick(i)}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="grid md:grid-cols-2 gap-8 md:gap-14 items-center py-12 border-t border-[rgba(47,158,110,0.14)]"
+              className="w-full text-left grid md:grid-cols-[260px_1fr_auto] gap-6 md:gap-9 items-center p-5 md:p-7 rounded-[24px] bg-white/85 border border-[#DCE7DF] hover:border-[#86B89F] hover:-translate-y-0.5 hover:shadow-[0_18px_50px_rgba(28,79,55,0.10)] transition-all duration-300"
             >
-              <div className={i % 2 === 1 ? "md:order-2" : ""}>
+              <div className={`relative rounded-2xl overflow-hidden aspect-[16/10] ${exp.imgFit === "contain" ? "bg-white" : "bg-[#EAF4EE]"}`}>
+                <img src={exp.img} alt={exp.imgAlt} className={`w-full h-full ${exp.imgFit === "contain" ? "object-contain p-6" : "object-cover"}`} />
+              </div>
+              <div>
                 <div className="font-mono text-[10px] tracking-[0.15em] text-[#2F9E6E] mb-3">{exp.period} · {exp.jobTitle}</div>
                 <h3 className="font-['Playfair_Display'] font-bold text-[#1A1A1A] text-xl md:text-2xl mb-3">
                   {exp.heading.split("\n").map((line, li) => (
                     <span key={li}>{line}{li < exp.heading.split("\n").length - 1 && <br />}</span>
                   ))}
                 </h3>
-                <p className="text-[#1E9E66] text-[13px] leading-relaxed mb-5 italic" style={{ fontFamily: "DM Sans, sans-serif" }}>{exp.summary}</p>
-                <ul className="space-y-3 mb-6">
-                  {exp.bullets.map((b, bi) => (
-                    <li key={bi} className="flex gap-2.5 text-[13px] leading-relaxed" style={{ fontFamily: "DM Sans, sans-serif" }}>
-                      <span className="flex-shrink-0 mt-[3px] w-1.5 h-1.5 rounded-full bg-[#2F9E6E] opacity-70" />
-                      <span>
-                        <span className="text-[#7A8A7E] font-medium">{b.label}：</span>
-                        <span className="text-[#555555]">{b.text}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-[#526159] text-sm leading-relaxed mb-5" style={{ fontFamily: "DM Sans, sans-serif" }}>{exp.summary}</p>
                 <div className="flex flex-wrap gap-2">
                   {exp.tags.map(t => (
                     <span key={t} className="font-mono text-[9px] tracking-[0.1em] uppercase px-3 py-1.5 rounded-full border border-[rgba(47,158,110,0.25)] text-[#1E9E66]">{t}</span>
                   ))}
                 </div>
               </div>
-
-              <div className={`group relative rounded-xl overflow-hidden aspect-[16/10] ${exp.imgFit === "contain" ? "bg-white" : "bg-[#EAF4EE]"} ${i % 2 === 1 ? "md:order-1" : ""}`}>
-                <img src={exp.img} alt={exp.imgAlt} className={`w-full h-full ${exp.imgFit === "contain" ? "object-contain p-6" : "object-cover"} group-hover:scale-[1.03] transition-all duration-700`} />
-                <div className="absolute bottom-4 left-4">
-                  <span className="font-mono text-[9px] tracking-[0.15em] uppercase text-[#999999]">{exp.imgAlt}</span>
-                </div>
+              <div className="hidden md:flex w-12 h-12 rounded-full border border-[#BFD3C7] items-center justify-center text-[#2F7E5B]">
+                <ChevronRight size={18} />
               </div>
-            </motion.div>
+            </motion.button>
           ))}
         </div>
       </div>
     </Reveal>
+  );
+}
+
+function splitExperiencePoint(text: string) {
+  return text
+    .split("；")
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+function ExperienceModal({ index, onClose, onSwitch }: { index: number; onClose: () => void; onSwitch: (index: number) => void }) {
+  const exp = exps[index];
+  const note = experienceNotes[index];
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, []);
+  return (
+    <motion.div className="fixed inset-0 z-[80] bg-[#10231B]/70 backdrop-blur-sm p-2 md:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
+      <motion.article
+        initial={{ opacity: 0, y: 30, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.98 }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="max-w-6xl h-[calc(100vh-1rem)] md:h-[calc(100vh-3rem)] mx-auto bg-[#FAFAF8] rounded-[26px] overflow-y-auto shadow-2xl"
+        onMouseDown={e => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-20 bg-[#FAFAF8]/95 backdrop-blur-xl border-b border-[#DCE4DE] px-4 md:px-8 py-3 flex items-center gap-3">
+          <div className="flex-1 flex gap-2 overflow-x-auto">
+            {exps.map((item, i) => (
+              <button key={item.heading} onClick={() => onSwitch(i)} className={`whitespace-nowrap rounded-full px-3 py-2 text-xs transition-colors ${i === index ? "bg-[#173529] text-white" : "bg-[#EDF2EE] text-[#5A665E] hover:bg-[#DEE8E1]"}`}>
+                {item.heading.split(" · ")[0]}
+              </button>
+            ))}
+          </div>
+          <button onClick={onClose} aria-label="关闭实习详情" className="w-10 h-10 shrink-0 rounded-full bg-white border border-[#D7E0D9] flex items-center justify-center hover:bg-[#EEF3EF]"><X size={17} /></button>
+        </div>
+
+        <div className="px-6 md:px-12 py-10 md:py-14">
+          <div className="grid md:grid-cols-[1.1fr_.9fr] gap-8 items-center mb-16">
+            <div>
+              <div className="font-mono text-[11px] tracking-[0.15em] text-[#2F9E6E] mb-4">{exp.period} · {exp.jobTitle}</div>
+              <h2 className="font-['Playfair_Display'] font-bold text-[#173529] leading-tight mb-5" style={{ fontSize: "clamp(2rem, 4.5vw, 4rem)" }}>{exp.heading.replace("\n", " ")}</h2>
+              <p className="text-[#59645D] leading-relaxed text-base">{exp.summary}</p>
+            </div>
+            <div className={`rounded-[24px] overflow-hidden aspect-[16/10] ${exp.imgFit === "contain" ? "bg-white" : "bg-[#EAF4EE]"}`}>
+              <img src={exp.img} alt={exp.imgAlt} className={`w-full h-full ${exp.imgFit === "contain" ? "object-contain p-8" : "object-cover"}`} />
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-[220px_1fr] gap-5 md:gap-12 py-9 border-t border-[#DCE4DE]">
+            <div><span className="font-mono text-xs text-[#2F9E6E]">WHY</span><h3 className="text-2xl font-bold text-[#173529] mt-2">项目背景</h3></div>
+            <div className="grid gap-3">
+              {note.why.map(([title, copy], i) => (
+                <div key={title} className="grid sm:grid-cols-[132px_1fr] gap-2 sm:gap-5 rounded-2xl bg-[#F0F5F1] px-5 py-4">
+                  <div className="flex items-center gap-2 text-[#1E7B55] font-semibold">
+                    <span className="font-mono text-[10px] text-[#82A391]">0{i + 1}</span>
+                    <span>{title}</span>
+                  </div>
+                  <p className="text-[#4E5A52] leading-relaxed">{copy}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="grid md:grid-cols-[220px_1fr] gap-5 md:gap-12 py-9 border-t border-[#DCE4DE]">
+            <div><span className="font-mono text-xs text-[#2F9E6E]">HOW</span><h3 className="text-2xl font-bold text-[#173529] mt-2">我做了什么</h3></div>
+            <div className="space-y-4">
+              {exp.bullets.map((b, i) => (
+                <div key={b.label} className="grid sm:grid-cols-[30px_1fr] gap-3 rounded-2xl border border-[#DFE8E1] bg-white px-5 py-5">
+                  <span className="font-mono text-xs text-[#83A391] pt-1">0{i + 1}</span>
+                  <div>
+                    <h4 className="font-semibold text-[#233B31] mb-3">{b.label}</h4>
+                    <ul className="space-y-2.5">
+                      {splitExperiencePoint(b.text).map(point => (
+                        <li key={point} className="grid grid-cols-[8px_1fr] gap-3 text-[#59645D] leading-relaxed">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#65A584] mt-[0.65rem]" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="grid md:grid-cols-[220px_1fr] gap-5 md:gap-12 py-9 border-y border-[#DCE4DE]">
+            <div><span className="font-mono text-xs text-[#2F9E6E]">RESULT</span><h3 className="text-2xl font-bold text-[#173529] mt-2">结果</h3></div>
+            <ul className="space-y-3">
+              {splitExperiencePoint(note.result).map(point => (
+                <li key={point} className="grid grid-cols-[10px_1fr] gap-3 text-[#244638] text-base md:text-lg leading-relaxed font-medium">
+                  <span className="w-2 h-2 rounded-full bg-[#2F9E6E] mt-[0.65rem]" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <section className="pt-14 pb-6">
+            <div className="font-mono text-xs tracking-[0.16em] text-[#2F9E6E] mb-3">REFLECTION</div>
+            <h3 className="font-['Playfair_Display'] font-bold text-[#173529] text-3xl md:text-4xl mb-8">能力沉淀与个人思考</h3>
+            <div className="grid md:grid-cols-3 gap-4">{note.reflections.map(([title, copy], i) => <div key={title} className="rounded-[22px] bg-[#EDF3EE] p-6"><div className="font-mono text-xs text-[#6B8F7C] mb-6">0{i + 1}</div><h4 className="font-bold text-[#173529] text-lg mb-3">{title}</h4><p className="text-sm text-[#5A665E] leading-relaxed">{copy}</p></div>)}</div>
+          </section>
+        </div>
+      </motion.article>
+    </motion.div>
   );
 }
 
@@ -742,9 +1053,30 @@ interface Project {
   tags: string[]; fullDesc: string; whyDesign: string; highlights: string[]; mockupImg: string; gallery?: string[];
   readme?: string;
   detailAspect?: string; detailFit?: "cover" | "contain"; detailBg?: string;
+  galleryAspects?: string[]; galleryPosition?: string;
 }
 
 const projects: Project[] = [
+  {
+    id: "huaqi",
+    cat: "产品 · AI 消费管理",
+    year: "2026",
+    title: "花期",
+    subtitle: "huaqi-spending-companion",
+    desc: "一款从记录延伸到消费决策的 AI 工具：账本记清真实流水，花历展开未来负担，消费管理在付款前调取个人历史，帮助判断下一笔是否值得。",
+    img: huaqiPoster, span: "md:col-span-1", imgAspect: "aspect-[4/3]", imgPosition: "top",
+    status: "开发中",
+    tags: ["AI 识别", "未来成本", "消费决策", "Vibe Coding"],
+    fullDesc: "传统账本回答钱去了哪里，花期进一步让这些记录参与下一次消费决定。产品由三个主页面组成：账本通过截图、语音、表格或手动输入记录真实流水；花历展示房租、会员、还款等未来负担，并按预计寿命折算耐用品的日均或月均成本；消费管理则在付款前自动查找历史同类、已有替代、预算压力和剩余使用周期，生成可解释的购买建议。",
+    whyDesign: "人们并不缺账单，而是过去的消费很少重新出现在下一次下单现场。我们常用“以后会经常用”说服自己，却不会记录家里已经有什么、类似商品用了多久、这笔钱会挤压多少预算。花期把购买前、付款后和再次购买串成闭环：记录成为证据，未来成本成为参照，最终决定仍由用户做。",
+    highlights: ["账本、花历、消费管理三页面，连接记录—复盘—决策", "订单截图与票据 OCR 自动识别，字段预设后再由用户确认", "结合历史同类、替代品、预算和使用周期生成可解释建议", "支持 AA 分账、分期还款、朋友意见链接等复杂场景"],
+    mockupImg: huaqiLedger,
+    gallery: [huaqiPoster, huaqiLedger, huaqiCalendar, huaqiFuture, huaqiAI, huaqiSplit],
+    galleryAspects: ["aspect-[16/25]", "aspect-[4/5]", "aspect-[4/5]", "aspect-[4/5]", "aspect-[4/5]", "aspect-[4/5]"],
+    galleryPosition: "top",
+    detailFit: "contain",
+    detailBg: "bg-[#F4F0EA]",
+  },
   {
     id: "diary",
     cat: "工具 · 实习记录",
@@ -819,29 +1151,41 @@ const projects: Project[] = [
 ];
 
 // ─── Project Page ─────────────────────────────────────────────────────────────
-function ProjectPage({ project, onBack }: { project: Project; onBack: () => void }) {
+function ProjectPage({ project, onBack, onSwitch, lang, onLanguageChange }: { project: Project; onBack: () => void; onSwitch: (project: Project) => void; lang: SiteLanguage; onLanguageChange: (lang: SiteLanguage) => void }) {
   const gallery = project.gallery && project.gallery.length > 0 ? project.gallery : [project.mockupImg];
   const [activeImg, setActiveImg] = useState(0);
-  useEffect(() => { window.scrollTo(0, 0); setActiveImg(0); }, []);
+  const activeAspect = project.galleryAspects?.[activeImg] ?? project.detailAspect ?? "aspect-[4/5]";
+  useEffect(() => { setActiveImg(0); }, [project.id]);
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, []);
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4 }}
-      className="min-h-screen bg-[#FAFAF8]"
+      className="fixed inset-0 z-[75] bg-[#13231C]/70 backdrop-blur-sm p-2 md:p-6"
       style={{ fontFamily: "DM Sans, sans-serif" }}
+      onMouseDown={onBack}
     >
+      <div className="max-w-[1480px] h-[calc(100vh-1rem)] md:h-[calc(100vh-3rem)] mx-auto bg-[#FAFAF8] rounded-[26px] overflow-y-auto shadow-2xl" onMouseDown={e => e.stopPropagation()}>
       {/* Back nav */}
-      <div className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-6 md:px-10 h-[56px] flex items-center">
+      <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-gray-200">
+        <div className="px-4 md:px-8 min-h-[64px] py-2 flex items-center gap-3">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-[#666666] hover:text-[#1A1A1A] transition-colors duration-200 font-mono text-[11px] tracking-[0.1em] uppercase"
+            className="w-10 h-10 shrink-0 rounded-full border border-gray-200 flex items-center justify-center text-[#666666] hover:text-[#1A1A1A] hover:bg-[#F0F4F1] transition-colors"
+            aria-label="关闭项目详情"
           >
-            <ArrowLeft size={14} />
-            返回项目
+            <X size={16} />
           </button>
+          <div className="flex-1 flex gap-2 overflow-x-auto">
+            {projects.map(item => <button key={item.id} onClick={() => onSwitch(item)} className={`whitespace-nowrap rounded-full px-3 py-2 text-xs transition-colors ${item.id === project.id ? "bg-[#173529] text-white" : "bg-[#EEF2EF] text-[#59645D] hover:bg-[#DEE7E1]"}`}>{item.title}</button>)}
+          </div>
+          <div className="hidden sm:block"><LanguageToggle lang={lang} onChange={onLanguageChange} /></div>
         </div>
       </div>
 
@@ -883,12 +1227,12 @@ function ProjectPage({ project, onBack }: { project: Project; onBack: () => void
 
         {/* RIGHT — gallery */}
         <div className="md:sticky md:top-20">
-          <div className={`rounded-2xl overflow-hidden ${project.detailBg ?? "bg-white"} ${project.detailAspect ?? "aspect-[4/5]"} relative border border-gray-200`}>
+          <div className={`rounded-2xl overflow-hidden ${project.detailBg ?? "bg-white"} ${activeAspect} relative border border-gray-200 transition-[aspect-ratio] duration-300`}>
             <img
               key={activeImg}
               src={gallery[activeImg]}
               alt={project.title}
-              style={{ objectPosition: project.imgPosition ?? "center" }}
+              style={{ objectPosition: project.galleryPosition ?? project.imgPosition ?? "center" }}
               className={`w-full h-full ${project.detailFit === "contain" ? "object-contain" : "object-cover"}`}
             />
             {gallery.length > 1 && (
@@ -907,7 +1251,12 @@ function ProjectPage({ project, onBack }: { project: Project; onBack: () => void
                     i === activeImg ? "border-[#2F9E6E] opacity-100" : "border-gray-200 opacity-45 hover:opacity-80"
                   }`}
                 >
-                  <img src={g} alt={`${project.title} ${i + 1}`} className="w-full h-full object-cover" />
+                  <img
+                    src={g}
+                    alt={`${project.title} ${i + 1}`}
+                    style={{ objectPosition: project.galleryPosition ?? project.imgPosition ?? "center" }}
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -930,12 +1279,13 @@ function ProjectPage({ project, onBack }: { project: Project; onBack: () => void
           </div>
         </section>
       )}
+      </div>
     </motion.div>
   );
 }
 
 // ─── Chat Widget ──────────────────────────────────────────────────────────────
-const SUGGESTED = ["她适合 AI 产品经理岗位吗？", "她的评测体系经验是什么？", "她做过哪些 AI 对话产品？", "可以提前实习吗？"];
+const SUGGESTED = ["她适合 AI 产品经理岗位吗？", "她如何设计企业智能 Agent？", "她做过哪些 AI 对话产品？", "她的评测体系经验是什么？"];
 
 // ── AI 对话配置（来自 .env，VITE_ 前缀会暴露在前端，仅供演示）──
 const API_KEY = import.meta.env.VITE_API_KEY ?? "";
@@ -948,6 +1298,7 @@ const KNOWLEDGE_DOCS = [
   { name: "AI PM 知识储备·开发篇", md: devMd },
   { name: "AI PM 知识储备·AI 篇", md: aiMd },
   { name: "策略产品白皮书：AI Agent、搜索策略、广告商业化与职业发展", md: strategyMd },
+  { name: "企业智能 Agent：从工具到工作伙伴", md: enterpriseAiMd },
 ];
 
 type KbChunk = { doc: string; title: string; text: string };
@@ -1282,7 +1633,7 @@ function parseFollowUps(text: string): { body: string; questions: string[] } {
   return { body, questions };
 }
 
-function ChatWidget({ onClose }: { onClose: () => void }) {
+function ChatWidget({ onClose, lang }: { onClose: () => void; lang: SiteLanguage }) {
   const [messages, setMessages] = useState<{ role: "user" | "bot"; text: string }[]>([
     { role: "bot", text: "你好！我是罗静的 AI 助手。你可以问我关于她的实习经历、技术能力或求职意向～" },
   ]);
@@ -1318,7 +1669,7 @@ function ChatWidget({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({
           model: MODEL,
           messages: [
-            { role: "system", content: SYSTEM_PROMPT },
+            { role: "system", content: lang === "en" ? `${SYSTEM_PROMPT}\n\nImportant: answer the visitor in natural English. Keep the marker 【继续了解】 exactly as written, but write the follow-up questions themselves in English.` : SYSTEM_PROMPT },
             ...history,
             { role: "user", content: userContent },
           ],
@@ -1603,7 +1954,7 @@ function ProjectCard({ p, i, onProjectClick }: { p: Project; i: number; onProjec
 
 function SelectedWork({ onProjectClick }: { onProjectClick: (p: Project) => void }) {
   const row1 = projects.slice(0, 2);
-  const row2 = projects.slice(2, 4);
+  const row2 = projects.slice(2);
 
   return (
     <Reveal id="work" className="py-24 md:py-32 px-6 bg-[#FAFAF8] relative overflow-hidden">
@@ -1618,7 +1969,7 @@ function SelectedWork({ onProjectClick }: { onProjectClick: (p: Project) => void
           从需求出发，<em className="italic text-[#2F9E6E]">快速做出来。</em>
         </h2>
         <p className="text-[#555555] text-sm leading-relaxed mb-12 max-w-lg" style={{ fontFamily: "DM Sans, sans-serif" }}>
-          1 个工具 · 很多 Skill，每一个都来自真实工作中遇到的具体问题
+          2 个产品 · 3 个 Skill，把真实问题变成可以体验、验证与复用的解法
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
@@ -1631,6 +1982,134 @@ function SelectedWork({ onProjectClick }: { onProjectClick: (p: Project) => void
         </div>
       </div>
     </Reveal>
+  );
+}
+
+// ─── Personal extension ──────────────────────────────────────────────────────
+const extensionCards = [
+  {
+    id: "extension-aigc", category: "AIGC / VIDEO", status: "正在整理", title: "从零开始的 AIGC 自学记录与实践",
+    copy: "不是“学会一个模型”，而是练习把零散生成变成完整作品：先定风格，再控制人物与场景，最后用剪辑和声音把体验收住。",
+    points: ["Midjourney 定视觉风格，GPT-Image-2 做人物与场景替换", "Seedance / 可灵按镜头需求选择；参考图权重往往高于长提示词", "生成之后仍要筛选、统一调色，并用音乐节拍与声音层次完成叙事"],
+    insight: "模型负责生成镜头，创作者负责判断什么值得留下。审美、取舍与一致性，才是作品从“能生成”走向“能看完”的关键。",
+  },
+  {
+    id: "extension-agent", category: "RESEARCH", status: "调研中", title: "Personal Agent 调研报告",
+    copy: "从记忆、自治、隐私和工具接入四个维度，拆解开源 Personal Agent 的产品边界。",
+    points: ["对比本地优先与云端方案", "梳理记忆写入、遗忘与可解释机制", "沉淀可以直接用于产品设计的案例库"],
+    insight: "先形成自己的评价框架，再看功能列表。",
+    href: "https://github.com/upgundecha/awesome-personal-agents", link: "查看开源项目索引",
+  },
+  {
+    id: "extension-ui", category: "PRODUCT CONCEPT", status: "概念方案", title: "AI × UI 设计工具",
+    copy: "我想设计一款打通 Canvas / Figma 与代码的工具：AI 不只生成一张页面图，也能读懂设计系统，并把修改留在可继续编辑的画布里。",
+    points: ["读取组件、变量与 Design Token，而不是只看截图", "把自然语言修改落实为可编辑图层", "通过截图对比和规则检查守住视觉一致性"],
+    insight: "AI 辅助设计的价值不是替代设计师，而是缩短想法、原型和验证之间的距离。",
+    href: "https://github.com/awdr74100/figwright", link: "参考开源项目：Figwright",
+  },
+  {
+    id: "extension-podcast", category: "CONTENT / AUDIO", status: "经验整理中", title: "播客制作",
+    copy: "整理自己在播客选题、访谈和后期制作中的方法，关注怎样让一段对话既保留真实感，又拥有清晰的叙事节奏。",
+    points: ["选题：从宽泛话题收束到具体问题", "访谈：准备结构，同时为意外答案保留追问空间", "后期：剪掉重复信息，用章节与声音建立节奏"],
+    insight: "播客制作和做产品很像：先理解表达者与听众，再决定什么应该被留下、怎样被听见。",
+  },
+];
+
+function Extension({ onAigcOpen }: { onAigcOpen: () => void }) {
+  return (
+    <Reveal id="extension" className="py-24 md:py-32 px-6 bg-[#F3F5F0] relative overflow-hidden">
+      <div className="max-w-6xl mx-auto">
+        <SLabel n="04" label="个人延伸" />
+        <div className="grid md:grid-cols-[1fr_420px] gap-6 md:gap-12 items-end mb-12">
+          <h2 className="font-['Playfair_Display'] font-bold text-[#173529] leading-tight" style={{ fontSize: "clamp(2.2rem, 5vw, 4.4rem)" }}>不只展示完成的事，<br /><em className="italic text-[#2F9E6E]">也记录正在形成的方向。</em></h2>
+          <p className="text-[#5B675F] leading-relaxed">这些内容还在生长。我会保留过程、失败和判断依据，让它们成为下一段项目的起点，而不只是作品集里的装饰。</p>
+        </div>
+        <div className="grid md:grid-cols-2 gap-5">
+          {extensionCards.map((card, i) => (
+            <article id={card.id} key={card.title} className={`scroll-mt-24 rounded-[28px] border border-[#D9E2DB] bg-white p-6 md:p-9 ${i === 0 ? "md:col-span-2" : ""}`}>
+              <div className={i === 0 ? "md:grid md:grid-cols-[.8fr_1.2fr] md:gap-12" : ""}>
+                <div>
+                  <div className="font-mono text-xs tracking-[0.14em] text-[#2F9E6E] mb-4">{card.category}</div>
+                  <div className="inline-flex rounded-full px-3 py-1.5 bg-[#EAF3ED] text-[#2F7E5B] text-sm mb-5">{card.status}</div>
+                  <h3 className="font-['Playfair_Display'] font-bold text-[#173529] text-2xl md:text-3xl mb-4">{card.title}</h3>
+                  <p className="text-[#57635B] text-base leading-relaxed mb-6">{card.copy}</p>
+                </div>
+                <div>
+                  <ul className="space-y-3 mb-6">{card.points.map(point => <li key={point} className="flex gap-3 text-base text-[#4F5B53] leading-relaxed"><span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-[#52A47B] shrink-0" />{point}</li>)}</ul>
+                  <div className="rounded-2xl bg-[#F2F5F1] p-5 text-base text-[#2C463A] leading-relaxed"><span className="font-semibold">当前思考：</span>{card.insight}</div>
+                  {i === 0 && <button onClick={onAigcOpen} className="mt-5 rounded-full bg-[#173529] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#24513E] transition-colors">查看完整学习笔记</button>}
+                  {card.href && <a href={card.href} target="_blank" rel="noopener noreferrer" className="inline-block mt-5 text-base text-[#2F7E5B] underline decoration-[#A9CCB9] underline-offset-4 hover:text-[#173529]">{card.link}</a>}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </Reveal>
+  );
+}
+
+function AigcModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, []);
+
+  const workflow = [
+    ["视觉基调", "先用参考图和情绪板明确色彩、构图与材质，再用 Midjourney 探索稳定的视觉方向。"],
+    ["可控编辑", "用 GPT-Image-2 处理人物、服装与场景替换。提示词负责说明目标，参考图负责约束结果。"],
+    ["动态生成", "根据镜头任务选择 Seedance 或可灵，不追求“一种模型做完所有镜头”。"],
+    ["剪辑成片", "筛掉不一致的镜头，统一调色，再用音乐节拍、环境声和转场建立完整叙事。"],
+  ];
+  const learnings = [
+    ["参考图通常比长提示词更重要", "提示词能描述方向，但人物一致性、场景结构和画面质感更多由参考图决定。开始生成前，先把参考图选对。"],
+    ["生成不是完成，选择才是创作", "模型会提供很多可能，但不会替我判断哪张图符合故事、哪段动作值得留下。筛选标准必须先于批量生成。"],
+    ["一致性比单帧惊艳更重要", "一条视频需要人物、光线、色彩和运动逻辑连续。单张很好看，却无法接入上下镜头，也应该被舍弃。"],
+    ["声音决定作品是否成立", "音乐不是最后随便配上的背景。节拍决定镜头长度，环境声与音效负责补足空间感和情绪变化。"],
+  ];
+
+  return (
+    <motion.div className="fixed inset-0 z-[85] bg-[#10231B]/70 backdrop-blur-sm p-2 md:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
+      <motion.article initial={{ opacity: 0, y: 28, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: 0.98 }} className="max-w-6xl h-[calc(100vh-1rem)] md:h-[calc(100vh-3rem)] mx-auto overflow-y-auto rounded-[28px] bg-[#FAFAF8] shadow-2xl" onMouseDown={event => event.stopPropagation()}>
+        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#DCE4DE] bg-[#FAFAF8]/95 px-5 py-3 backdrop-blur-xl md:px-9">
+          <div><div className="font-mono text-xs tracking-[0.14em] text-[#2F9E6E]">AIGC LEARNING NOTES</div><div className="mt-1 text-sm text-[#657168]">持续更新 · 从单张生成到完整成片</div></div>
+          <button onClick={onClose} aria-label="关闭 AIGC 学习笔记" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D7E0D9] bg-white hover:bg-[#EEF3EF]"><X size={17} /></button>
+        </div>
+
+        <div className="px-6 py-12 md:px-12 md:py-16">
+          <header className="max-w-4xl mb-16">
+            <div className="font-mono text-xs tracking-[0.16em] text-[#2F9E6E] mb-4">从零开始的 AIGC 自学记录与实践</div>
+            <h2 className="font-['Playfair_Display'] font-bold leading-[1.08] text-[#173529] mb-6" style={{ fontSize: "clamp(2.5rem, 6vw, 5.2rem)" }}>工具会不断变化，<br /><em className="italic text-[#2F9E6E]">判断方法需要留下来。</em></h2>
+            <p className="text-lg leading-[1.9] text-[#536159]">我的学习目标不是记住每个模型的按钮，而是建立一条可以反复使用的创作链路：知道什么时候该换工具、什么结果值得保留，以及怎样把零散素材组织成一条完整视频。</p>
+          </header>
+
+          <section className="border-t border-[#DCE4DE] py-12">
+            <div className="mb-8"><div className="font-mono text-xs tracking-[0.14em] text-[#2F9E6E]">WORKFLOW</div><h3 className="mt-2 text-3xl font-bold text-[#173529]">我的四段式工作流</h3></div>
+            <div className="grid md:grid-cols-2 gap-4">{workflow.map(([title, copy]) => <div key={title} className="rounded-[22px] bg-[#EDF3EE] p-6"><h4 className="text-xl font-bold text-[#173529] mb-3">{title}</h4><p className="text-base leading-relaxed text-[#58655D]">{copy}</p></div>)}</div>
+          </section>
+
+          <section className="border-t border-[#DCE4DE] py-12">
+            <div className="mb-8"><div className="font-mono text-xs tracking-[0.14em] text-[#2F9E6E]">MODEL CHOICE</div><h3 className="mt-2 text-3xl font-bold text-[#173529]">不同镜头，用不同模型</h3></div>
+            <div className="grid md:grid-cols-2 gap-5">
+              <div className="rounded-[22px] border border-[#D9E2DB] bg-white p-7"><h4 className="text-2xl font-bold text-[#173529] mb-3">Seedance</h4><p className="text-[#58655D] leading-relaxed">更适合作为常规视频生成主力：综合能力均衡，创意理解与控制性较好。我会优先用它完成氛围、场景变化和大多数叙事镜头。</p></div>
+              <div className="rounded-[22px] border border-[#D9E2DB] bg-white p-7"><h4 className="text-2xl font-bold text-[#173529] mb-3">可灵</h4><p className="text-[#58655D] leading-relaxed">在复杂人物动作和镜头运动上更有优势。当画面需要明显肢体表演、快速运动或更强动态张力时，再切换到可灵验证。</p></div>
+            </div>
+          </section>
+
+          <section className="border-t border-[#DCE4DE] py-12">
+            <div className="mb-8"><div className="font-mono text-xs tracking-[0.14em] text-[#2F9E6E]">KEY LEARNINGS</div><h3 className="mt-2 text-3xl font-bold text-[#173529]">目前沉淀下来的四条判断</h3></div>
+            <div className="space-y-0">{learnings.map(([title, copy]) => <div key={title} className="grid gap-3 border-t border-[#DCE4DE] py-7 first:border-t-0 md:grid-cols-[300px_1fr]"><h4 className="text-lg font-bold text-[#173529]">{title}</h4><p className="text-base leading-relaxed text-[#58655D]">{copy}</p></div>)}</div>
+          </section>
+
+          <section className="rounded-[26px] bg-[#173529] p-7 text-white md:p-10">
+            <div className="font-mono text-xs tracking-[0.14em] text-[#8CD0AE]">PRACTICE CHECKLIST</div>
+            <h3 className="mt-2 mb-7 text-3xl font-bold">每次开始新视频前，我会先检查</h3>
+            <div className="grid md:grid-cols-3 gap-6 text-base leading-relaxed text-white/80"><div><strong className="block text-white mb-2">生成前</strong>故事重点是什么？参考图是否统一？每个镜头承担什么信息？</div><div><strong className="block text-white mb-2">生成中</strong>当前模型是否适合这个动作？问题来自提示词、参考图还是模型能力边界？</div><div><strong className="block text-white mb-2">成片前</strong>人物与色调是否连续？音乐是否支持节奏？有没有“很好看但不属于这条片子”的镜头？</div></div>
+          </section>
+        </div>
+      </motion.article>
+    </motion.div>
   );
 }
 
@@ -1650,7 +2129,7 @@ const skillGroups = [
   },
 ];
 
-function Skills() {
+function Skills({ showExtension }: { showExtension: boolean }) {
   return (
     <Reveal id="skills" className="py-24 md:py-32 px-6 bg-[#FAFAF8] relative overflow-hidden">
       <BgLayer
@@ -1659,7 +2138,7 @@ function Skills() {
         filterCss="brightness(0.82) saturate(0.70) contrast(1.05)"
       />
       <div className="max-w-6xl mx-auto relative z-10">
-        <SLabel n="04" label="能力组合" />
+        <SLabel n={showExtension ? "05" : "04"} label="能力组合" />
         <div className="mb-14">
           <h2 className="font-['Playfair_Display'] font-bold text-[#1A1A1A] leading-tight" style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)" }}>
             懂 AI 也懂产品<br />
@@ -1693,7 +2172,7 @@ function Skills() {
 }
 
 // ─── About / Off the Clock ────────────────────────────────────────────────────
-function AboutMe() {
+function AboutMe({ showExtension }: { showExtension: boolean }) {
   return (
     <Reveal id="hobby" className="py-24 md:py-32 px-6 bg-[#FAFAF8] relative overflow-hidden">
       <BgLayer
@@ -1704,7 +2183,7 @@ function AboutMe() {
       <div className="absolute pointer-events-none" style={{ width: "45%", height: "60%", bottom: "-10%", right: "-10%", background: "radial-gradient(ellipse at 60% 70%, rgba(79,193,140,0.06) 0%, transparent 70%)", filter: "blur(70px)" }} aria-hidden />
 
       <div className="max-w-6xl mx-auto relative z-10">
-        <SLabel n="05" label="工作与学习之外的我" />
+        <SLabel n={showExtension ? "06" : "05"} label="工作与学习之外的我" />
 
         <div className="grid md:grid-cols-[1fr_1.8fr] gap-10 md:gap-16 items-start">
           <div>
@@ -1770,7 +2249,7 @@ function AboutMe() {
 }
 
 // ─── Contact ──────────────────────────────────────────────────────────────────
-function Contact() {
+function Contact({ showExtension }: { showExtension: boolean }) {
   return (
     <Reveal id="contact" className="py-28 md:py-40 px-6 bg-[#FAFAF8] relative overflow-hidden">
       <BgLayer
@@ -1784,7 +2263,7 @@ function Contact() {
       <div className="max-w-3xl mx-auto text-center relative z-10">
         <div className="flex items-center justify-center gap-3 mb-10">
           <div className="h-px w-10 bg-[#2F9E6E] opacity-60" />
-          <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-[#1E9E66]">06 — 联系我</span>
+          <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-[#1E9E66]">{showExtension ? "07" : "06"} — 联系我</span>
           <div className="h-px w-10 bg-[#2F9E6E] opacity-60" />
         </div>
 
@@ -1883,13 +2362,30 @@ export default function App() {
     return pid ? (projects.find(x => x.id === pid) ?? null) : null;
   });
   const [chatOpen, setChatOpen] = useState(false);
+  const [currentExperience, setCurrentExperience] = useState<number | null>(null);
+  const [aigcOpen, setAigcOpen] = useState(false);
+  const [lang, setLang] = useState<SiteLanguage>(() => {
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    if (urlLang === "en") return "en";
+    try { return localStorage.getItem("site-language") === "en" ? "en" : "zh"; } catch { return "zh"; }
+  });
+
+  const changeLanguage = (next: SiteLanguage) => {
+    setLang(next);
+    try { localStorage.setItem("site-language", next); } catch { /* storage may be unavailable */ }
+    const url = new URL(window.location.href);
+    if (next === "en") url.searchParams.set("lang", "en");
+    else url.searchParams.delete("lang");
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  useEffect(() => applySiteLanguage(lang), [lang, currentProject, chatOpen, aigcOpen]);
 
   // 监听浏览器前进/后退，URL 与详情页状态保持同步
   useEffect(() => {
     const syncFromUrl = () => {
       const pid = new URLSearchParams(window.location.search).get("project");
       setCurrentProject(pid ? (projects.find(x => x.id === pid) ?? null) : null);
-      if (pid) window.scrollTo(0, 0);
     };
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
@@ -1897,10 +2393,10 @@ export default function App() {
 
   const openProject = (p: Project) => {
     setCurrentProject(p);
-    window.scrollTo(0, 0);
     const url = new URL(window.location.href);
     url.searchParams.set("project", p.id);
-    window.history.pushState({ fromSite: true }, "", url);
+    if (currentProject) window.history.replaceState({ fromSite: true }, "", url);
+    else window.history.pushState({ fromSite: true }, "", url);
   };
 
   const goHome = () => {
@@ -1913,41 +2409,46 @@ export default function App() {
       url.searchParams.delete("project");
       window.history.replaceState(null, "", url);
       setCurrentProject(null);
-      window.scrollTo(0, 0);
     }
   };
-
-  if (currentProject) {
-    return (
-      <>
-        <Grain />
-        <ProjectPage project={currentProject} onBack={goHome} />
-        <style>{`
-          ::-webkit-scrollbar { width: 0; background: transparent; }
-          * { -ms-overflow-style: none; scrollbar-width: none; }
-        `}</style>
-      </>
-    );
-  }
 
   return (
     <div className="bg-[#FAFAF8] antialiased" style={{ fontFamily: "DM Sans, sans-serif" }}>
       <Grain />
-      <Nav />
+      <Nav lang={lang} onLanguageChange={changeLanguage} showExtension={SHOW_EXTENSION_PREVIEW} />
       <main>
         <Hero onCopilotClick={() => setChatOpen(true)} />
+        <Overview
+          onExperienceClick={setCurrentExperience}
+          onProjectClick={(projectId) => {
+            const project = projects.find(item => item.id === projectId);
+            if (project) openProject(project);
+          }}
+          onAigcOpen={() => setAigcOpen(true)}
+          showExtension={SHOW_EXTENSION_PREVIEW}
+        />
         <Education />
         <InternshipMap />
-        <Experience />
+        <Experience onExperienceClick={setCurrentExperience} />
         <SelectedWork onProjectClick={openProject} />
-        <Skills />
-        <AboutMe />
-        <Contact />
+        {SHOW_EXTENSION_PREVIEW && <Extension onAigcOpen={() => setAigcOpen(true)} />}
+        <Skills showExtension={SHOW_EXTENSION_PREVIEW} />
+        <AboutMe showExtension={SHOW_EXTENSION_PREVIEW} />
+        <Contact showExtension={SHOW_EXTENSION_PREVIEW} />
         <EasterEgg />
       </main>
       <Footer />
       <AnimatePresence>
-        {chatOpen && <ChatWidget onClose={() => setChatOpen(false)} />}
+        {chatOpen && <ChatWidget onClose={() => setChatOpen(false)} lang={lang} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {currentExperience !== null && <ExperienceModal index={currentExperience} onClose={() => setCurrentExperience(null)} onSwitch={setCurrentExperience} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {currentProject && <ProjectPage project={currentProject} onBack={goHome} onSwitch={openProject} lang={lang} onLanguageChange={changeLanguage} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {SHOW_EXTENSION_PREVIEW && aigcOpen && <AigcModal onClose={() => setAigcOpen(false)} />}
       </AnimatePresence>
       <style>{`
         html { scroll-behavior: smooth; }
